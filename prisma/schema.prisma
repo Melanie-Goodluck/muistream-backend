@@ -1,0 +1,185 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             Int       @id @default(autoincrement())
+  username       String    @unique
+  email          String    @unique
+  password       String
+  image          String    @default("")
+  isAdmin        Boolean   @default(false)
+  isVip          Boolean   @default(false)
+  isVerified     Boolean  @default(false)
+  isDiscount     Boolean   @default(false) 
+  verificationToken String?
+  ratings        Rating[]
+  comments       Comment[]
+  searchHistory  Json[]
+  payments       Payment[]
+  favorites      Favorite[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([email])
+}
+
+model Movie {
+  id           Int       @id @default(autoincrement())
+  title        String
+  overview     String
+  posterPath   String
+  backdropPath String?
+  releaseDate  DateTime
+  runtime      Int?
+  genres       String[]
+  rating       Float?
+  trailer      String?
+  cast         CastMember[] // Relation to cast members
+  rentPrice    Decimal   @default(0.00)
+  isAction     Boolean   @default(false)
+  isDrama      Boolean   @default(false)
+  isHorror     Boolean   @default(false)
+  isComedy     Boolean   @default(false)
+  ratings      Rating[]  @relation("MovieRatings")
+  comments     Comment[] @relation("MovieComments")
+  payments     Payment[] @relation("MoviePayments")
+  favorites    Favorite[] @relation("MovieFavorites")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([title])
+}
+
+model TvShow {
+  id               Int          @id @default(autoincrement())
+  title            String
+  overview         String
+  posterPath       String
+  backdropPath     String?
+  firstAirDate     DateTime
+  lastAirDate      DateTime?
+  numberOfSeasons  Int
+  numberOfEpisodes Int
+  genres           String[]
+  rating           Float?
+  trailer          String?
+  cast             CastMember[] // Relation to cast members
+  rentPrice        Decimal      @default(0.00)
+  isAction         Boolean      @default(false)
+  isDrama          Boolean      @default(false)
+  isHorror         Boolean      @default(false)
+  isComedy         Boolean      @default(false)
+  payments         Payment[]    @relation("TvShowPayments")
+  ratings          Rating[]     @relation("TvShowRatings")
+  comments         Comment[]    @relation("TvShowComments")
+  favorites    Favorite[] @relation("TvShowFavorites")
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([title])
+}
+
+model CastMember {
+  id          Int      @id @default(autoincrement())
+  name        String
+  role        String   // e.g., "Actor" or "Director"
+  character   String?  // Only applicable for actors
+  profilePath String?  // Path to the actor's profile image
+  movies      Movie[]
+  tvShows     TvShow[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([name])
+}
+
+model Payment {
+  id              Int       @id @default(autoincrement())
+  userId          Int
+  user            User      @relation(fields: [userId], references: [id])
+  amount          Decimal   @db.Decimal(10, 2)
+  mediaType       String    // "movie" or "tvshow"
+  movieId         Int?      // Optional field for movie payments
+  tvShowId        Int?      // Optional field for tvshow payments
+  movie           Movie?    @relation("MoviePayments", fields: [movieId], references: [id])
+  tvShow          TvShow?   @relation("TvShowPayments", fields: [tvShowId], references: [id])
+  paymentStatus   String    @default("pending")
+  discountApplied Boolean   @default(false)
+  paymentMethod   String
+  transactionId   String?
+  rentalStartDate DateTime?
+  rentalEndDate   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([movieId])
+  @@index([tvShowId])
+  @@index([paymentStatus])
+  @@index([rentalEndDate])
+}
+
+
+model Rating {
+  id        Int      @id @default(autoincrement())
+  value     Int      // 1-5 stars
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  mediaType String   // "movie" or "tvshow"
+  movieId   Int?
+  tvShowId  Int?
+  movie     Movie?   @relation("MovieRatings", fields: [movieId], references: [id])
+  tvShow    TvShow?  @relation("TvShowRatings", fields: [tvShowId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, movieId, mediaType])
+  @@unique([userId, tvShowId, mediaType])
+  @@index([userId])
+  @@index([movieId])
+  @@index([tvShowId])
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  mediaType String   // "movie" or "tvshow"
+  movieId   Int?
+  tvShowId  Int?
+  movie     Movie?   @relation("MovieComments", fields: [movieId], references: [id])
+  tvShow    TvShow?  @relation("TvShowComments", fields: [tvShowId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([movieId])
+  @@index([tvShowId])
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  mediaType String   // "movie" or "tvshow"
+  movieId   Int?
+  tvShowId  Int?
+  movie     Movie?   @relation("MovieFavorites", fields: [movieId], references: [id])
+  tvShow    TvShow?  @relation("TvShowFavorites", fields: [tvShowId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, movieId, mediaType])
+  @@unique([userId, tvShowId, mediaType])
+  @@index([userId])
+  @@index([movieId])
+  @@index([tvShowId])
+}
