@@ -189,8 +189,8 @@ export const initiateFlutterwavePayment = async (req, res) => {
             tx_ref: `FLW-${newPayment.id}-${Date.now()}`,
             amount,
             currency: 'NGN',
-            redirect_url: `${origin}/verify-payment`,
-            cancel_url: `${origin}/verify-payment`,
+            redirect_url: `${origin}/api/verify-payment`,
+            cancel_url: `${origin}/api/verify-payment`,
             customer: {
                 email: user.email,
                 name: user.username,
