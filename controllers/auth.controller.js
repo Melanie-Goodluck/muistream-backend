@@ -105,6 +105,114 @@ export async function signup(req, res) {
   }
 }
 
+// Add these functions to your auth.controller.js file
+
+export async function verifyEmail(req, res) {
+  try {
+    const { token } = req.params;
+    
+    if (!token) {
+      return res.status(400).json({ success: false, message: "Verification token is required" });
+    }
+
+    // Find user with this verification token
+    const user = await prisma.user.findFirst({
+      where: { verificationToken: token }
+    });
+
+    if (!user) {
+      return res.status(404).json({ 
+        success: false, 
+        message: "Invalid verification token or user already verified" 
+      });
+    }
+
+    // Update user to be verified and clear the verification token
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isVerified: true,
+        verificationToken: null // Clear the token after use
+      }
+    });
+
+    return res.status(200).json({ 
+      success: true, 
+      message: "Email verified successfully. You can now log in." 
+    });
+  } catch (error) {
+    console.error("Error in verifyEmail controller:", error.message);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+export async function resendVerificationEmail(req, res) {
+  try {
+    const { email } = req.body;
+    
+    if (!email) {
+      return res.status(400).json({ success: false, message: "Email is required" });
+    }
+    
+    const user = await prisma.user.findUnique({
+      where: { email }
+    });
+    
+    if (!user) {
+      // For security reasons, always return success even if email doesn't exist
+      return res.status(200).json({ 
+        success: true, 
+        message: "If your email exists in our system, a verification link has been sent" 
+      });
+    }
+    
+    if (user.isVerified) {
+      return res.status(400).json({ success: false, message: "Email is already verified" });
+    }
+    
+    // Generate a new verification token
+    const verificationToken = uuidv4();
+    
+    // Update user with new token
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { verificationToken }
+    });
+    
+    // Send verification email
+    const verificationUrl = `${process.env.FRONTEND_URL}/api/email/verify/${verificationToken}`;
+    const mailOptions = {
+      from: process.env.EMAIL_USER || 'Movie Rental App <noreply@movierental.com>',
+      to: email,
+      subject: 'Movie Rental App - Verify Your Email',
+      html: `
+          <div style="max-width: 600px; margin: 0 auto; padding: 20px; font-family: Arial, sans-serif;">
+              <h2>Welcome to Movie Rental App!</h2>
+              <p>Please verify your email address by clicking the button below:</p>
+              <div style="text-align: center; margin: 30px 0;">
+                  <a href="${verificationUrl}" style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Verify Email</a>
+              </div>
+              <p>If the button doesn't work, you can copy and paste this link into your browser:</p>
+              <p>${verificationUrl}</p>
+              <p>This link will expire in 24 hours.</p>
+          </div>
+      `,
+      text: `Please click the following link to verify your email: ${verificationUrl}` // Plain text fallback
+    };
+    
+    await transporter.sendMail(mailOptions);
+    
+    return res.status(200).json({
+      success: true,
+      message: "If your email exists in our system, a verification link has been sent"
+    });
+  } catch (error) {
+    console.error("Error in resendVerificationEmail controller:", error.message);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+// Update the login function to check for verification status
 export async function login(req, res) {
     try {
         const { email, password } = req.body;
@@ -112,18 +220,30 @@ export async function login(req, res) {
         if (!email || !password) {
             return res.status(400).json({ success: false, message: "All fields are required" });
         }
+        
         const user = await prisma.user.findUnique({
             where: { email: email }
         });
+        
         if (!user) {
             return res.status(404).json({ success: false, message: "Invalid credentials" });
+        }
+
+        // Check if the user has verified their email
+        if (!user.isVerified) {
+            return res.status(401).json({ 
+                success: false, 
+                message: "Please verify your email before logging in" 
+            });
         }
 
         const isPasswordCorrect = await bcrypt.compare(password, user.password);
         if (!isPasswordCorrect) {
             return res.status(404).json({ success: false, message: "Invalid credentials" });
         }
+        
         generateTokenAndSetCookie(user.id, res);
+        
         return res.status(201).json({
             success: true,
             user: {
