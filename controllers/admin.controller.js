@@ -208,32 +208,7 @@ export const getCustomMovies = async (req, res) => {
     }
 };
 
-const updateMovie = async (req, res) => {
-    const { id } = req.params;
-    const { title, releaseDate, rating, genres, rentPrice, overview, cast, posterFile, trailerFile } = req.body;
-  
-    try {
-      const movie = await Movie.findById(id);
-      if (!movie) return res.status(404).json({ error: "Movie not found" });
-  
-      // Update movie data
-      movie.title = title;
-      movie.releaseDate = releaseDate;
-      movie.rating = rating;
-      movie.genres = genres.split(',').map((genre) => genre.trim());
-      movie.rentPrice = rentPrice;
-      movie.overview = overview;
-      movie.cast = cast;
-      movie.posterFile = posterFile;
-      movie.trailerFile = trailerFile;
-  
-      await movie.save();
-      res.status(200).json(movie);
-    } catch (error) {
-      res.status(500).json({ error: "Error updating movie" });
-    }
-  };
-  
+
 
     //    {****This is the logic to delete movies on your own}
 export const deleteMovie = async (req, res) => {
@@ -365,34 +340,6 @@ export const getCustomTvShows = async (req, res) => {
     }
 };
 
-const updateTvShow = async (req, res) => {
-    const { id } = req.params;
-    const { title, firstAirDate, lastAirDate, rating, genres, rentPrice, overview, cast, posterFile, backdropFile, trailerFile } = req.body;
-  
-    try {
-      const tvShow = await TvShow.findById(id);
-      if (!tvShow) return res.status(404).json({ error: "TV show not found" });
-  
-      // Update TV show data
-      tvShow.title = title;
-      tvShow.firstAirDate = firstAirDate;
-      tvShow.lastAirDate = lastAirDate;
-      tvShow.rating = rating;
-      tvShow.genres = genres.split(',').map((genre) => genre.trim());
-      tvShow.rentPrice = rentPrice;
-      tvShow.overview = overview;
-      tvShow.cast = cast;
-      tvShow.posterFile = posterFile;
-      tvShow.backdropFile = backdropFile;
-      tvShow.trailerFile = trailerFile;
-  
-      await tvShow.save();
-      res.status(200).json(tvShow);
-    } catch (error) {
-      res.status(500).json({ error: "Error updating TV show" });
-    }
-  };
-  
 
 
 
