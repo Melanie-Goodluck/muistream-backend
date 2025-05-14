@@ -189,125 +189,7 @@ export const getUserDiscountStatus = async (req, res) => {
             }
         };
         
-        // Controller to update a movie
-export const updateMovie = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const movieId = parseInt(id);
-        
-        if (isNaN(movieId)) {
-            return res.status(400).json({ 
-                success: false, 
-                message: "Invalid movie ID format" 
-            });
-        }
 
-        const { 
-            title, 
-            overview, 
-            posterPath, 
-            backdropPath, 
-            releaseDate, 
-            runtime, 
-            genres,
-            cast, 
-            rating,
-            trailer,
-            isAction,   
-            isDrama,     
-            isHorror,   
-            isComedy,   
-            rentPrice 
-        } = req.body;
-
-        const trailerUrl = trailer?.url || trailer || null;
-
-        // Ensure only one category is true
-        const categories = [isAction, isDrama, isHorror, isComedy];
-        const categoryCount = categories.filter(Boolean).length;
-
-        if (categoryCount > 1) {
-            return res.status(400).json({ 
-                success: false, 
-                message: "Only one category (Action, Drama, Horror, Comedy) can be selected at a time." 
-            });
-        }
-
-        const castData = Array.isArray(cast) ? cast : [];
-
-        // First, check if the movie exists
-        const existingMovie = await prisma.movie.findUnique({
-            where: { id: movieId },
-            include: { cast: true }
-        });
-
-        if (!existingMovie) {
-            return res.status(404).json({ 
-                success: false, 
-                message: "Movie not found" 
-            });
-        }
-
-        // Delete existing cast members for this movie
-        await prisma.castMember.deleteMany({
-            where: {
-                movies: {
-                    some: {
-                        id: movieId
-                    }
-                }
-            }
-        });
-
-        // Update the movie with new data
-        const processedData = {
-            title,
-            overview,
-            posterPath,
-            backdropPath,
-            releaseDate: new Date(releaseDate),
-            runtime: runtime === "" ? null : parseInt(runtime),
-            genres: genres.filter(genre => genre !== ""),
-            rating: rating === "" ? null : parseFloat(rating),
-            trailer: trailerUrl,
-            rentPrice: rentPrice === "" ? 0 : parseFloat(rentPrice),
-            isAction: !!isAction,
-            isDrama: !!isDrama,
-            isHorror: !!isHorror,
-            isComedy: !!isComedy,
-            cast: {
-                create: castData.map(member => ({
-                    name: member.name,
-                    role: member.role,
-                    character: member.character || null,
-                    profilePath: member.profilePath || null
-                }))
-            }  
-        };
-
-        const updatedMovie = await prisma.movie.update({
-            where: { id: movieId },
-            data: processedData,
-            include: {
-                cast: true
-            }
-        });
-
-        res.status(200).json({ 
-            success: true, 
-            message: "Movie updated successfully",
-            movie: updatedMovie 
-        });
-
-    } catch (error) {
-        console.error("Error in updateMovie:", error);
-        res.status(500).json({ 
-            success: false, 
-            message: "Internal server error",
-            error: error.message 
-        });
-    }
-};
 
 
       //    {****This is the logic to get movies on your own}
@@ -326,7 +208,32 @@ export const getCustomMovies = async (req, res) => {
     }
 };
 
-
+const updateMovie = async (req, res) => {
+    const { id } = req.params;
+    const { title, releaseDate, rating, genres, rentPrice, overview, cast, posterFile, trailerFile } = req.body;
+  
+    try {
+      const movie = await Movie.findById(id);
+      if (!movie) return res.status(404).json({ error: "Movie not found" });
+  
+      // Update movie data
+      movie.title = title;
+      movie.releaseDate = releaseDate;
+      movie.rating = rating;
+      movie.genres = genres.split(',').map((genre) => genre.trim());
+      movie.rentPrice = rentPrice;
+      movie.overview = overview;
+      movie.cast = cast;
+      movie.posterFile = posterFile;
+      movie.trailerFile = trailerFile;
+  
+      await movie.save();
+      res.status(200).json(movie);
+    } catch (error) {
+      res.status(500).json({ error: "Error updating movie" });
+    }
+  };
+  
 
     //    {****This is the logic to delete movies on your own}
 export const deleteMovie = async (req, res) => {
@@ -440,128 +347,6 @@ export const deleteMovie = async (req, res) => {
         }
     };
     
-    export const updateTvShow = async (req, res) => {
-        try {
-            const { id } = req.params;
-            const tvShowId = parseInt(id);
-            
-            if (isNaN(tvShowId)) {
-                return res.status(400).json({ 
-                    success: false, 
-                    message: "Invalid TV show ID format" 
-                });
-            }
-    
-            const { 
-                title, 
-                overview, 
-                posterPath, 
-                backdropPath, 
-                firstAirDate,
-                lastAirDate,
-                numberOfSeasons,
-                numberOfEpisodes,
-                genres, 
-                rating,
-                cast,
-                trailer,
-                isAction,   
-                isDrama,     
-                isHorror,   
-                isComedy,  
-                rentPrice 
-            } = req.body;
-    
-            const trailerUrl = trailer?.url || trailer || null;
-    
-            // Ensure only one category is true
-            const categories = [isAction, isDrama, isHorror, isComedy];
-            const categoryCount = categories.filter(Boolean).length;
-    
-            if (categoryCount > 1) {
-                return res.status(400).json({ 
-                    success: false, 
-                    message: "Only one category (Action, Drama, Horror, Comedy) can be selected at a time." 
-                });
-            }
-    
-            const castData = Array.isArray(cast) ? cast : [];
-    
-            // First, check if the TV show exists
-            const existingTvShow = await prisma.tvShow.findUnique({
-                where: { id: tvShowId },
-                include: { cast: true }
-            });
-    
-            if (!existingTvShow) {
-                return res.status(404).json({ 
-                    success: false, 
-                    message: "TV Show not found" 
-                });
-            }
-    
-            // Delete existing cast members for this TV show
-            await prisma.castMember.deleteMany({
-                where: {
-                    tvShows: {
-                        some: {
-                            id: tvShowId
-                        }
-                    }
-                }
-            });
-    
-            // Update the TV show with new data
-            const processedData = {
-                title,
-                overview,
-                posterPath,
-                backdropPath,
-                firstAirDate: new Date(firstAirDate),
-                lastAirDate: lastAirDate ? new Date(lastAirDate) : null,
-                numberOfSeasons: parseInt(numberOfSeasons),
-                numberOfEpisodes: parseInt(numberOfEpisodes),
-                genres: genres.filter(genre => genre !== ""),
-                rating: rating === "" ? null : parseFloat(rating),
-                trailer: trailerUrl,
-                rentPrice: rentPrice === "" ? 0 : parseFloat(rentPrice),
-                isAction: !!isAction,
-                isDrama: !!isDrama,
-                isHorror: !!isHorror,
-                isComedy: !!isComedy,
-                cast: {
-                    create: castData.map(member => ({
-                        name: member.name,
-                        role: member.role,
-                        character: member.character || null,
-                        profilePath: member.profilePath || null
-                    }))
-                }
-            };
-    
-            const updatedTvShow = await prisma.tvShow.update({
-                where: { id: tvShowId },
-                data: processedData,
-                include: {
-                    cast: true
-                }
-            });
-    
-            res.status(200).json({ 
-                success: true, 
-                message: "TV Show updated successfully",
-                tvShow: updatedTvShow 
-            });
-    
-        } catch (error) {
-            console.error("Error in updateTvShow:", error);
-            res.status(500).json({ 
-                success: false, 
-                message: "Internal server error",
-                error: error.message 
-            });
-        }
-    };
 
 
      //    {****This is the logic to get series on your own}
@@ -580,6 +365,34 @@ export const getCustomTvShows = async (req, res) => {
     }
 };
 
+const updateTvShow = async (req, res) => {
+    const { id } = req.params;
+    const { title, firstAirDate, lastAirDate, rating, genres, rentPrice, overview, cast, posterFile, backdropFile, trailerFile } = req.body;
+  
+    try {
+      const tvShow = await TvShow.findById(id);
+      if (!tvShow) return res.status(404).json({ error: "TV show not found" });
+  
+      // Update TV show data
+      tvShow.title = title;
+      tvShow.firstAirDate = firstAirDate;
+      tvShow.lastAirDate = lastAirDate;
+      tvShow.rating = rating;
+      tvShow.genres = genres.split(',').map((genre) => genre.trim());
+      tvShow.rentPrice = rentPrice;
+      tvShow.overview = overview;
+      tvShow.cast = cast;
+      tvShow.posterFile = posterFile;
+      tvShow.backdropFile = backdropFile;
+      tvShow.trailerFile = trailerFile;
+  
+      await tvShow.save();
+      res.status(200).json(tvShow);
+    } catch (error) {
+      res.status(500).json({ error: "Error updating TV show" });
+    }
+  };
+  
 
 
 
