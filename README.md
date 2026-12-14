@@ -1,6 +1,6 @@
 # MuiStream · Movie rental API
 
-[Open the live app](https://movie-stream-frontend.vercel.app) · [Browse API routes](routes) · [View the database schema](prisma/schema.prisma)
+[Frontend repository](https://github.com/Melanie-Goodluck/muistream-frontend) · [Open the live app](https://movie-stream-frontend.vercel.app) · [Browse API routes](routes) · [View the database schema](prisma/schema.prisma)
 
 MuiStream's Express API connects a React movie rental app to PostgreSQL and external services. It handles account verification, catalogue searches, reviews, rental payments and administrative requests.
 
